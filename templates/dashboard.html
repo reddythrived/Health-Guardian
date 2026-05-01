@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — HealthGuardian{% endblock %}
+
+{% block content %}
+<div class="page reveal">
+    <!-- Header -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2.5rem;">
+        <div>
+            <div class="section-label"><i data-lucide="bar-chart-2"></i> Health Intelligence</div>
+            <h1 style="font-size:2.5rem;font-weight:900;letter-spacing:-0.04em;line-height:1.1;">Your Health Dashboard</h1>
+            <p style="color:var(--text-dim);margin-top:0.5rem;font-size:0.95rem;">Tracking your biological trajectory over time.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+            <div class="filter-pills">
+                <a href="{{ url_for('dashboard', days='7') }}"  class="pill {% if selected_days=='7'  %}active{% endif %}">7d</a>
+                <a href="{{ url_for('dashboard', days='30') }}" class="pill {% if selected_days=='30' %}active{% endif %}">30d</a>
+                <a href="{{ url_for('dashboard', days='90') }}" class="pill {% if selected_days=='90' %}active{% endif %}">90d</a>
+                <a href="{{ url_for('dashboard') }}"            class="pill {% if selected_days=='all'%}active{% endif %}">All</a>
+            </div>
+            <a href="{{ url_for('export_history') }}" class="btn-sm">
+                <i data-lucide="download"></i> Export CSV
+            </a>
+        </div>
+    </div>
+
+    {% if stats.total_predictions == 0 %}
+    <!-- Empty State -->
+    <div style="text-align:center;padding:6rem 2rem;">
+        <div style="width:80px;height:80px;border-radius:50%;background:rgba(79,140,255,0.08);border:1px solid rgba(79,140,255,0.2);display:flex;align-items:center;justify-content:center;margin:0 auto 2rem;">
+            <i data-lucide="activity" style="width:32px;height:32px;color:var(--accent);"></i>
+        </div>
+        <h3 style="font-size:1.4rem;font-weight:800;margin-bottom:0.75rem;">No assessments yet</h3>
+        <p style="color:var(--text-dim);margin-bottom:2rem;max-width:400px;margin-left:auto;margin-right:auto;">Run your first health assessment to start tracking your biological trajectory and see trends here.</p>
+        <a href="{{ url_for('predict') }}" class="btn-primary" style="margin:0 auto;">
+            <i data-lucide="zap"></i> Start Assessment
+        </a>
+    </div>
+    {% else %}
+
+    <!-- Stat Cards -->
+    <div class="grid-4" style="margin-bottom:2rem;">
+        <div class="stat-card reveal-scroll">
+            <div class="stat-label">Health Score</div>
+            <div class="stat-value counter" data-target="{{ stats.avg_health_score }}">0</div>
+            <div class="stat-sub">/ 100 average</div>
+            <div class="stat-badge {% if stats.health_score_delta >= 0 %}badge-green{% else %}badge-red{% endif %}">
+                <i data-lucide="{% if stats.health_score_delta >= 0 %}trending-up{% else %}trending-down{% endif %}"></i>
+                {% if stats.health_score_delta >= 0 %}+{% endif %}{{ stats.health_score_delta }} vs prev
+            </div>
+        </div>
+        <div class="stat-card reveal-scroll">
+            <div class="stat-label">Diabetes Risk</div>
+            <div class="stat-value counter" data-target="{{ stats.avg_diabetes_risk }}" data-suffix="%" style="color:var(--accent);">0%</div>
+            <div class="stat-sub">average probability</div>
+            <div class="stat-badge badge-blue"><i data-lucide="droplet"></i> Metabolic</div>
+        </div>
+        <div class="stat-card reveal-scroll">
+            <div class="stat-label">Cardio Risk</div>
+            <div class="stat-value counter" data-target="{{ stats.avg_heart_risk }}" data-suffix="%" style="color:var(--red);">0%</div>
+            <div class="stat-sub">average probability</div>
+            <div class="stat-badge badge-red"><i data-lucide="heart-pulse"></i> Cardiovascular</div>
+        </div>
+        <div class="stat-card reveal-scroll">
+            <div class="stat-label">Assessments</div>
+            <div class="stat-value counter" data-target="{{ stats.total_predictions }}">0</div>
+            <div class="stat-sub">total recorded</div>
+            <div class="stat-badge {% if stats.high_risk_events > 0 %}badge-yellow{% else %}badge-green{% endif %}">
+                <i data-lucide="{% if stats.high_risk_events > 0 %}alert-triangle{% else %}shield-check{% endif %}"></i>
+                {{ stats.high_risk_events }} high-risk event{% if stats.high_risk_events != 1 %}s{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid-2" style="margin-bottom:2rem;">
+        <!-- Vitality Trend Chart -->
+        <div class="chart-card reveal-scroll">
+            <div class="chart-header">
+                <span class="chart-title">Vitality Score Trend</span>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div>Health Score</div>
+                </div>
+            </div>
+            <div class="chart-body">
+                <canvas id="scoreChart"></canvas>
+            </div>
+        </div>
+        <!-- Risk Trajectory Chart -->
+        <div class="chart-card reveal-scroll">
+            <div class="chart-header">
+                <span class="chart-title">Risk Trajectory</span>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div>Diabetes</div>
+                    <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div>Cardio</div>
+                </div>
+            </div>
+            <div class="chart-body">
+                <canvas id="riskChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="table-card reveal-scroll" style="margin-bottom:3rem;">
+        <div class="table-head">
+            <h3>Historical Diagnostics</h3>
+        </div>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date & Time</th>
+                        <th>Health Score</th>
+                        <th>Diabetes Risk</th>
+                        <th>Cardio Risk</th>
+                        <th>Profile</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                    {% set is_high = item.diabetes_level == 'High' or item.heart_level == 'High' %}
+                    {% set is_low  = item.diabetes_level == 'Low'  and item.heart_level == 'Low' %}
+                    <tr>
+                        <td style="color:var(--text-muted);font-weight:600;">{{ loop.index }}</td>
+                        <td style="font-weight:600;">{{ item.created_at[:16].replace('T',' ') }}</td>
+                        <td>
+                            <span style="font-size:1.1rem;font-weight:800;">{{ item.health_score }}</span>
+                            <span style="color:var(--text-dim);font-size:0.8rem;">/100</span>
+                        </td>
+                        <td>
+                            <span style="font-weight:700;">{{ item.diabetes_risk }}%</span>
+                            <span class="risk-pill {% if item.diabetes_level=='Low' %}risk-low{% elif item.diabetes_level=='Medium' %}risk-med{% else %}risk-high{% endif %}" style="margin-left:0.5rem;">
+                                {{ item.diabetes_level }}
+                            </span>
+                        </td>
+                        <td>
+                            <span style="font-weight:700;">{{ item.heart_risk }}%</span>
+                            <span class="risk-pill {% if item.heart_level=='Low' %}risk-low{% elif item.heart_level=='Medium' %}risk-med{% else %}risk-high{% endif %}" style="margin-left:0.5rem;">
+                                {{ item.heart_level }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if is_high %}
+                                <span class="risk-pill risk-high">Needs Attention</span>
+                            {% elif is_low %}
+                                <span class="risk-pill risk-low">Healthy</span>
+                            {% else %}
+                                <span class="risk-pill risk-med">Moderate</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if stats.total_predictions > 0 %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const labels = {{ chart_labels | tojson }};
+    const scores = {{ score_series | tojson }};
+    const diabetes = {{ diabetes_series | tojson }};
+    const heart = {{ heart_series | tojson }};
+
+    const gridColor = 'rgba(255,255,255,0.05)';
+    const tickColor = '#7a7f99';
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 1000, easing: 'easeInOutQuart' },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: 'rgba(10,12,24,0.95)',
+                borderColor: 'rgba(255,255,255,0.1)',
+                borderWidth: 1,
+                padding: 12,
+                titleColor: '#fff',
+                bodyColor: '#7a7f99',
+                titleFont: { size: 13, weight: '700' },
+                bodyFont: { size: 12 },
+                cornerRadius: 10,
+                callbacks: {
+                    label: function(ctx) {
+                        return '  ' + ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + (ctx.dataset.label === 'Health Score' ? '' : '%');
+                    }
+                }
+            }
+        },
+        scales: {
+            x: {
+                grid: { color: gridColor, drawBorder: false },
+                ticks: { color: tickColor, font: { size: 11 }, maxTicksLimit: 8 },
+                border: { display: false }
+            },
+            y: {
+                grid: { color: gridColor, drawBorder: false },
+                ticks: { color: tickColor, font: { size: 11 } },
+                border: { display: false },
+                min: 0, max: 100
+            }
+        }
+    };
+
+    // Score chart
+    new Chart(document.getElementById('scoreChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Health Score',
+                data: scores,
+                borderColor: '#4f8cff',
+                backgroundColor: function(context) {
+                    const chart = context.chart;
+                    const { ctx, chartArea } = chart;
+                    if (!chartArea) return 'transparent';
+                    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                    gradient.addColorStop(0, 'rgba(79,140,255,0.25)');
+                    gradient.addColorStop(1, 'rgba(79,140,255,0)');
+                    return gradient;
+                },
+                fill: true,
+                tension: 0.4,
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointBackgroundColor: '#4f8cff',
+                pointBorderColor: '#07080d',
+                pointBorderWidth: 2,
+                pointHoverRadius: 6
+            }]
+        },
+        options: commonOptions
+    });
+
+    // Risk chart
+    new Chart(document.getElementById('riskChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Diabetes Risk',
+                    data: diabetes,
+                    borderColor: '#4f8cff',
+                    backgroundColor: 'rgba(79,140,255,0.08)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#4f8cff',
+                    pointBorderColor: '#07080d',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 6
+                },
+                {
+                    label: 'Cardio Risk',
+                    data: heart,
+                    borderColor: '#ff4f6a',
+                    backgroundColor: 'rgba(255,79,106,0.06)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#ff4f6a',
+                    pointBorderColor: '#07080d',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 6
+                }
+            ]
+        },
+        options: commonOptions
+    });
+
+    lucide.createIcons();
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+model/*.pkl
+database.db
+instance/
+.pytest_cache/

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}HealthGuardian — AI-Powered Predictive Health{% endblock %}
+
+{% block content %}
+<div class="page" style="padding-top:10rem;padding-bottom:4rem;">
+    <!-- Hero -->
+    <div style="text-align:center;" class="reveal">
+        <div class="section-label"><i data-lucide="shield-check"></i> AI Diagnostic Platform</div>
+        <h1 class="hero-title" style="text-align:center;">The Future of<br>Personal Health.</h1>
+        <p class="hero-subtitle">
+            Clinical-grade AI that analyses your biological markers to predict diabetes and cardiovascular risk — before symptoms appear.
+        </p>
+        <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('predict') }}" class="btn-primary" style="margin:0;"><i data-lucide="zap"></i> Start Assessment</a>
+                <a href="{{ url_for('dashboard') }}" class="btn-secondary" style="margin:0;"><i data-lucide="bar-chart-2"></i> My Dashboard</a>
+            {% else %}
+                <a href="{{ url_for('register') }}" class="btn-primary" style="margin:0;"><i data-lucide="user-plus"></i> Get Started Free</a>
+                <a href="{{ url_for('login') }}" class="btn-secondary" style="margin:0;"><i data-lucide="log-in"></i> Sign In</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats strip -->
+    <div style="display:flex;gap:3rem;justify-content:center;flex-wrap:wrap;margin-top:5rem;margin-bottom:3rem;padding:2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);" class="reveal">
+        <div style="text-align:center;">
+            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">95%+</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Model Accuracy</div>
+        </div>
+        <div style="width:1px;background:var(--border);"></div>
+        <div style="text-align:center;">
+            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">2</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Disease Models</div>
+        </div>
+        <div style="width:1px;background:var(--border);"></div>
+        <div style="text-align:center;">
+            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">&lt;2s</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Prediction Speed</div>
+        </div>
+        <div style="width:1px;background:var(--border);"></div>
+        <div style="text-align:center;">
+            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">100%</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Private & Local</div>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <div class="features-grid">
+        <div class="feature-card reveal-scroll">
+            <div class="feature-icon blue"><i data-lucide="brain-circuit"></i></div>
+            <h4>Ensemble ML Models</h4>
+            <p>XGBoost and Random Forest models trained on 250,000+ records deliver clinical-grade predictions for diabetes and cardiovascular risk.</p>
+        </div>
+        <div class="feature-card reveal-scroll">
+            <div class="feature-icon green"><i data-lucide="sparkles"></i></div>
+            <h4>AI-Personalised Protocol</h4>
+            <p>Receive specific nutrition and exercise recommendations tailored to your exact biomarker profile — not generic advice.</p>
+        </div>
+        <div class="feature-card reveal-scroll">
+            <div class="feature-icon purple"><i data-lucide="trending-up"></i></div>
+            <h4>Health Trend Tracking</h4>
+            <p>Track your vitality score, diabetes risk, and cardiovascular risk over time with interactive trend charts on your dashboard.</p>
+        </div>
+        <div class="feature-card reveal-scroll">
+            <div class="feature-icon blue"><i data-lucide="lock"></i></div>
+            <h4>Total Privacy</h4>
+            <p>Your biological data never leaves your secure vault. All processing happens locally — no third-party data sharing, ever.</p>
+        </div>
+        <div class="feature-card reveal-scroll">
+            <div class="feature-icon green"><i data-lucide="file-text"></i></div>
+            <h4>Exportable Reports</h4>
+            <p>Download your full diagnostic history as a CSV for sharing with your doctor or for your personal health records.</p>
+        </div>
+        <div class="feature-card reveal-scroll">
+            <div class="feature-icon purple"><i data-lucide="shield-plus"></i></div>
+            <h4>Preventive Intelligence</h4>
+            <p>Understand which of your specific biomarkers are driving risk — act before symptoms appear with targeted interventions.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
+</script>
+{% endblock %}

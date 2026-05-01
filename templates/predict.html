@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Health Assessment — HealthGuardian{% endblock %}
+
+{% block content %}
+<div class="page reveal" style="padding-bottom:6rem;">
+    <div style="text-align:center;margin-bottom:4rem;">
+        <div class="section-label"><i data-lucide="shield-check"></i> Secure Diagnostic Portal</div>
+        <h1 class="hero-title" style="font-size:clamp(2rem,5vw,3.5rem);">Health Assessment</h1>
+        <p class="hero-subtitle" style="margin-bottom:0;">Enter your biological metrics to generate a personalised AI health prediction.</p>
+    </div>
+
+    <form action="{{ url_for('predict') }}" method="POST">
+
+        <!-- Section 1: Biological Baseline -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="section-icon"><i data-lucide="user"></i></div>
+                <div>
+                    <h3>Biological Baseline</h3>
+                    <p>Foundational physiological indicators</p>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Assigned Sex</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="users"></i>
+                        <select name="sex" required>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Age (years)</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="calendar"></i>
+                        <input type="number" name="age" min="1" max="110" placeholder="e.g. 35" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Weight (kg)</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="scale"></i>
+                        <input type="number" name="weight" step="0.1" min="20" max="300" placeholder="e.g. 72" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Height (cm)</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="ruler"></i>
+                        <input type="number" name="height" min="80" max="250" placeholder="e.g. 175" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Clinical Biomarkers -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="section-icon" style="color:var(--red);border-color:rgba(255,79,106,0.3);background:rgba(255,79,106,0.08);">
+                    <i data-lucide="activity"></i>
+                </div>
+                <div>
+                    <h3>Clinical Biomarkers</h3>
+                    <p>From recent lab results or medical check-up</p>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Fasting Glucose (mg/dL) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: 70–99</span></label>
+                    <div class="input-wrapper">
+                        <i data-lucide="droplet"></i>
+                        <input type="number" name="glucose" placeholder="e.g. 95" min="30" max="400" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Systolic BP (mmHg) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: &lt;120</span></label>
+                    <div class="input-wrapper">
+                        <i data-lucide="gauge"></i>
+                        <input type="number" name="blood_pressure" placeholder="e.g. 118" min="40" max="240" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Cholesterol (mg/dL) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: &lt;200</span></label>
+                    <div class="input-wrapper">
+                        <i data-lucide="flask-conical"></i>
+                        <input type="number" name="cholesterol" placeholder="e.g. 185" min="80" max="500" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Resting Heart Rate (bpm) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: 60–100</span></label>
+                    <div class="input-wrapper">
+                        <i data-lucide="heart-pulse"></i>
+                        <input type="number" name="heart_rate" placeholder="e.g. 72" min="30" max="220" required>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Lifestyle -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="section-icon" style="color:var(--green);border-color:rgba(34,211,168,0.3);background:rgba(34,211,168,0.08);">
+                    <i data-lucide="leaf"></i>
+                </div>
+                <div>
+                    <h3>Lifestyle & Habits</h3>
+                    <p>Daily behaviours that directly impact your risk profile</p>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Exercise (hrs/week) <span style="color:var(--text-muted);font-size:0.7rem;">Target: 2.5+</span></label>
+                    <div class="input-wrapper">
+                        <i data-lucide="bike"></i>
+                        <input type="number" name="physical_activity" placeholder="e.g. 4" min="0" max="40" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Sleep (hrs/night) <span style="color:var(--text-muted);font-size:0.7rem;">Target: 7–9</span></label>
+                    <div class="input-wrapper">
+                        <i data-lucide="moon"></i>
+                        <input type="number" name="sleep_hours" placeholder="e.g. 7.5" step="0.5" min="0" max="16" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Smoking Status</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="wind"></i>
+                        <select name="smoking">
+                            <option value="no">Non-Smoker</option>
+                            <option value="yes">Active Smoker</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Alcohol Intake</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="wine"></i>
+                        <select name="alcohol">
+                            <option value="none">None</option>
+                            <option value="occasional">Occasional (≤2/week)</option>
+                            <option value="frequent">Frequent (3+/week)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Mental Health Days (last 30d)</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="brain"></i>
+                        <input type="number" name="ment_hlth" placeholder="e.g. 0" min="0" max="30">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Physical Ill Days (last 30d)</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="thermometer"></i>
+                        <input type="number" name="phys_hlth" placeholder="e.g. 0" min="0" max="30">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Medical History -->
+        <div class="form-section">
+            <div class="section-header">
+                <div class="section-icon" style="color:var(--yellow);border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.08);">
+                    <i data-lucide="stethoscope"></i>
+                </div>
+                <div>
+                    <h3>Medical History</h3>
+                    <p>Prior diagnoses and conditions that influence risk</p>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Prior Stroke</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="brain-circuit"></i>
+                        <select name="stroke">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Heart Disease / Attack</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="heart"></i>
+                        <select name="heart_disease_attack">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Difficulty Walking</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="footprints"></i>
+                        <select name="diff_walk">
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Regular Fruit Consumption</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="apple"></i>
+                        <select name="fruits">
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Regular Vegetable Consumption</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="salad"></i>
+                        <select name="veggies">
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>General Health (1=Excellent, 5=Poor)</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="star"></i>
+                        <select name="gen_hlth">
+                            <option value="1">1 — Excellent</option>
+                            <option value="2">2 — Very Good</option>
+                            <option value="3" selected>3 — Good</option>
+                            <option value="4">4 — Fair</option>
+                            <option value="5">5 — Poor</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align:center;margin-top:3rem;">
+            <button type="submit" class="btn-vault" id="submit-btn">
+                Run AI Diagnosis <i data-lucide="zap"></i>
+            </button>
+            <p style="margin-top:1rem;font-size:0.8rem;color:var(--text-muted);">All data is processed locally. Your health data stays private.</p>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    const form = document.querySelector('form');
+    const btn = document.getElementById('submit-btn');
+    if (form && btn) {
+        form.addEventListener('submit', () => {
+            btn.innerHTML = '<svg class="spin" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Analysing...';
+            btn.disabled = true;
+            btn.style.opacity = '0.8';
+        });
+    }
+});
+</script>
+<style>
+.spin { animation: spinIcon 0.8s linear infinite; }
+@keyframes spinIcon { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
