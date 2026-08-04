@@ -6,13 +6,34 @@
     <div style="text-align:center;margin-bottom:4rem;">
         <div class="section-label"><i data-lucide="shield-check"></i> Secure Diagnostic Portal</div>
         <h1 class="hero-title" style="font-size:clamp(2rem,5vw,3.5rem);">Health Assessment</h1>
-        <p class="hero-subtitle" style="margin-bottom:0;">Enter your biological metrics to generate a personalised AI health prediction.</p>
+        <p class="hero-subtitle" style="margin-bottom:0;">Fill in your baseline attributes to check metabolic and cardiovascular trajectories.</p>
     </div>
 
-    <form action="{{ url_for('predict') }}" method="POST">
+    <!-- Step Wizard Progress Header -->
+    <div class="wizard-progress">
+        <div class="wizard-progress-bar" id="wizardBar"></div>
+        <div class="wizard-step active" data-step="1">
+            1
+            <span class="wizard-step-label">Baseline</span>
+        </div>
+        <div class="wizard-step" data-step="2">
+            2
+            <span class="wizard-step-label">Clinical</span>
+        </div>
+        <div class="wizard-step" data-step="3">
+            3
+            <span class="wizard-step-label">Lifestyle</span>
+        </div>
+        <div class="wizard-step" data-step="4">
+            4
+            <span class="wizard-step-label">History</span>
+        </div>
+    </div>
+
+    <form action="{{ url_for('predict') }}" method="POST" id="assessmentForm">
 
         <!-- Section 1: Biological Baseline -->
-        <div class="form-section">
+        <div class="form-section active" data-section="1">
             <div class="section-header">
                 <div class="section-icon"><i data-lucide="user"></i></div>
                 <div>
@@ -20,7 +41,7 @@
                     <p>Foundational physiological indicators</p>
                 </div>
             </div>
-            <div class="grid-3">
+            <div class="grid-2">
                 <div class="form-group">
                     <label>Assigned Sex</label>
                     <div class="input-wrapper">
@@ -35,52 +56,75 @@
                     <label>Age (years)</label>
                     <div class="input-wrapper">
                         <i data-lucide="calendar"></i>
-                        <input type="number" name="age" min="1" max="110" placeholder="e.g. 35" required>
+                        <input type="number" name="age" id="ageInput" min="1" max="110" placeholder="e.g. 35" required>
                     </div>
                 </div>
+            </div>
+            <div class="grid-2" style="margin-top: 1rem;">
                 <div class="form-group">
                     <label>Weight (kg)</label>
                     <div class="input-wrapper">
                         <i data-lucide="scale"></i>
-                        <input type="number" name="weight" step="0.1" min="20" max="300" placeholder="e.g. 72" required>
+                        <input type="number" name="weight" id="weightInput" step="0.1" min="20" max="300" placeholder="e.g. 72" required>
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Height (cm)</label>
                     <div class="input-wrapper">
                         <i data-lucide="ruler"></i>
-                        <input type="number" name="height" min="80" max="250" placeholder="e.g. 175" required>
+                        <input type="number" name="height" id="heightInput" min="80" max="250" placeholder="e.g. 175" required>
                     </div>
                 </div>
+            </div>
+
+            <!-- Live BMI widget helper -->
+            <div class="bmi-widget">
+                <div style="text-align:left;">
+                    <div style="font-size:0.75rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.05em;">Computed Body Mass Index (BMI)</div>
+                    <div style="font-size:0.85rem;color:var(--text-muted);margin-top:0.25rem;" id="bmiCategory">Enter height & weight...</div>
+                </div>
+                <div class="bmi-val" id="bmiDisplay">--</div>
             </div>
         </div>
 
         <!-- Section 2: Clinical Biomarkers -->
-        <div class="form-section">
+        <div class="form-section" data-section="2">
             <div class="section-header">
                 <div class="section-icon" style="color:var(--red);border-color:rgba(255,79,106,0.3);background:rgba(255,79,106,0.08);">
                     <i data-lucide="activity"></i>
                 </div>
                 <div>
                     <h3>Clinical Biomarkers</h3>
-                    <p>From recent lab results or medical check-up</p>
+                    <p>From recent lab results or medical check-ups</p>
                 </div>
             </div>
-            <div class="grid-3">
-                <div class="form-group">
-                    <label>Fasting Glucose (mg/dL) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: 70–99</span></label>
-                    <div class="input-wrapper">
-                        <i data-lucide="droplet"></i>
-                        <input type="number" name="glucose" placeholder="e.g. 95" min="30" max="400" required>
+            <div class="grid-2">
+                <div class="form-group slider-group">
+                    <div class="slider-header">
+                        <label>Fasting Glucose (mg/dL)</label>
+                        <span class="slider-val" id="glucoseVal">95</span>
+                    </div>
+                    <input type="range" name="glucose" id="glucoseInput" min="40" max="300" value="95">
+                    <div style="font-size:0.7rem;color:var(--text-muted);display:flex;justify-content:space-between;">
+                        <span>Normal: &lt;100</span>
+                        <span>Prediabetes: 100-125</span>
+                        <span>Diabetes: 126+</span>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label>Systolic BP (mmHg) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: &lt;120</span></label>
-                    <div class="input-wrapper">
-                        <i data-lucide="gauge"></i>
-                        <input type="number" name="blood_pressure" placeholder="e.g. 118" min="40" max="240" required>
+                <div class="form-group slider-group">
+                    <div class="slider-header">
+                        <label>Systolic BP (mmHg)</label>
+                        <span class="slider-val" id="bpVal">120</span>
+                    </div>
+                    <input type="range" name="blood_pressure" id="bpInput" min="60" max="220" value="120">
+                    <div style="font-size:0.7rem;color:var(--text-muted);display:flex;justify-content:space-between;">
+                        <span>Normal: &lt;120</span>
+                        <span>Prehypertension: 120-139</span>
+                        <span>Hypertension: 140+</span>
                     </div>
                 </div>
+            </div>
+            <div class="grid-2" style="margin-top: 1rem;">
                 <div class="form-group">
                     <label>Cholesterol (mg/dL) <span style="color:var(--text-muted);font-size:0.7rem;">Normal: &lt;200</span></label>
                     <div class="input-wrapper">
@@ -99,26 +143,26 @@
         </div>
 
         <!-- Section 3: Lifestyle -->
-        <div class="form-section">
+        <div class="form-section" data-section="3">
             <div class="section-header">
-                <div class="section-icon" style="color:var(--green);border-color:rgba(34,211,168,0.3);background:rgba(34,211,168,0.08);">
+                <div class="section-icon" style="color:var(--green);border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);">
                     <i data-lucide="leaf"></i>
                 </div>
                 <div>
                     <h3>Lifestyle & Habits</h3>
-                    <p>Daily behaviours that directly impact your risk profile</p>
+                    <p>Daily behaviors that directly impact your risk profile</p>
                 </div>
             </div>
             <div class="grid-3">
                 <div class="form-group">
-                    <label>Exercise (hrs/week) <span style="color:var(--text-muted);font-size:0.7rem;">Target: 2.5+</span></label>
+                    <label>Exercise (hrs/week)</label>
                     <div class="input-wrapper">
                         <i data-lucide="bike"></i>
                         <input type="number" name="physical_activity" placeholder="e.g. 4" min="0" max="40" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Sleep (hrs/night) <span style="color:var(--text-muted);font-size:0.7rem;">Target: 7–9</span></label>
+                    <label>Sleep (hrs/night)</label>
                     <div class="input-wrapper">
                         <i data-lucide="moon"></i>
                         <input type="number" name="sleep_hours" placeholder="e.g. 7.5" step="0.5" min="0" max="16" required>
@@ -134,6 +178,8 @@
                         </select>
                     </div>
                 </div>
+            </div>
+            <div class="grid-3" style="margin-top: 1rem;">
                 <div class="form-group">
                     <label>Alcohol Intake</label>
                     <div class="input-wrapper">
@@ -149,21 +195,21 @@
                     <label>Mental Health Days (last 30d)</label>
                     <div class="input-wrapper">
                         <i data-lucide="brain"></i>
-                        <input type="number" name="ment_hlth" placeholder="e.g. 0" min="0" max="30">
+                        <input type="number" name="ment_hlth" placeholder="e.g. 0" min="0" max="30" value="0">
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Physical Ill Days (last 30d)</label>
                     <div class="input-wrapper">
                         <i data-lucide="thermometer"></i>
-                        <input type="number" name="phys_hlth" placeholder="e.g. 0" min="0" max="30">
+                        <input type="number" name="phys_hlth" placeholder="e.g. 0" min="0" max="30" value="0">
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Section 4: Medical History -->
-        <div class="form-section">
+        <div class="form-section" data-section="4">
             <div class="section-header">
                 <div class="section-icon" style="color:var(--yellow);border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.08);">
                     <i data-lucide="stethoscope"></i>
@@ -204,6 +250,8 @@
                         </select>
                     </div>
                 </div>
+            </div>
+            <div class="grid-3" style="margin-top: 1rem;">
                 <div class="form-group">
                     <label>Regular Fruit Consumption</label>
                     <div class="input-wrapper">
@@ -225,7 +273,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>General Health (1=Excellent, 5=Poor)</label>
+                    <label>General Health Perception</label>
                     <div class="input-wrapper">
                         <i data-lucide="star"></i>
                         <select name="gen_hlth">
@@ -240,11 +288,13 @@
             </div>
         </div>
 
-        <div style="text-align:center;margin-top:3rem;">
-            <button type="submit" class="btn-vault" id="submit-btn">
+        <!-- Wizard controls container -->
+        <div class="wizard-controls">
+            <button type="button" class="btn-secondary" id="prevBtn" style="display:none;"><i data-lucide="arrow-left"></i> Previous</button>
+            <button type="button" class="btn-primary" id="nextBtn" style="margin-left:auto;">Next Step <i data-lucide="arrow-right"></i></button>
+            <button type="submit" class="btn-vault" id="submitBtn" style="display:none;margin-left:auto;">
                 Run AI Diagnosis <i data-lucide="zap"></i>
             </button>
-            <p style="margin-top:1rem;font-size:0.8rem;color:var(--text-muted);">All data is processed locally. Your health data stays private.</p>
         </div>
     </form>
 </div>
@@ -253,16 +303,132 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    lucide.createIcons();
-    const form = document.querySelector('form');
-    const btn = document.getElementById('submit-btn');
-    if (form && btn) {
-        form.addEventListener('submit', () => {
-            btn.innerHTML = '<svg class="spin" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Analysing...';
-            btn.disabled = true;
-            btn.style.opacity = '0.8';
-        });
+    let currentStep = 1;
+    const totalSteps = 4;
+
+    const sections = document.querySelectorAll('.form-section');
+    const steps = document.querySelectorAll('.wizard-step');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const wizardBar = document.getElementById('wizardBar');
+
+    // Glucose and BP range inputs
+    const glucoseInput = document.getElementById('glucoseInput');
+    const glucoseVal = document.getElementById('glucoseVal');
+    const bpInput = document.getElementById('bpInput');
+    const bpVal = document.getElementById('bpVal');
+
+    if(glucoseInput && glucoseVal) {
+        glucoseInput.addEventListener('input', (e) => { glucoseVal.textContent = e.target.value; });
     }
+    if(bpInput && bpVal) {
+        bpInput.addEventListener('input', (e) => { bpVal.textContent = e.target.value; });
+    }
+
+    // Live BMI calculator listener
+    const heightInput = document.getElementById('heightInput');
+    const weightInput = document.getElementById('weightInput');
+    const bmiDisplay = document.getElementById('bmiDisplay');
+    const bmiCategory = document.getElementById('bmiCategory');
+
+    function calculateBMI() {
+        const h = parseFloat(heightInput.value) / 100;
+        const w = parseFloat(weightInput.value);
+        if (h > 0.4 && w > 10) {
+            const bmi = (w / (h * h)).toFixed(1);
+            bmiDisplay.textContent = bmi;
+            if (bmi < 18.5) {
+                bmiCategory.textContent = 'Underweight range';
+                bmiCategory.style.color = 'var(--yellow)';
+            } else if (bmi < 25) {
+                bmiCategory.textContent = 'Normal weight range ✓';
+                bmiCategory.style.color = 'var(--green)';
+            } else if (bmi < 30) {
+                bmiCategory.textContent = 'Overweight range';
+                bmiCategory.style.color = 'var(--yellow)';
+            } else {
+                bmiCategory.textContent = 'Obese range — preventative action advised';
+                bmiCategory.style.color = 'var(--red)';
+            }
+        } else {
+            bmiDisplay.textContent = '--';
+            bmiCategory.textContent = 'Enter height & weight...';
+            bmiCategory.style.color = 'var(--text-muted)';
+        }
+    }
+
+    if(heightInput && weightInput) {
+        heightInput.addEventListener('input', calculateBMI);
+        weightInput.addEventListener('input', calculateBMI);
+    }
+
+    function updateWizard() {
+        sections.forEach(s => s.classList.remove('active'));
+        document.querySelector(`.form-section[data-section="${currentStep}"]`).classList.add('active');
+
+        steps.forEach((step, idx) => {
+            if (idx + 1 < currentStep) {
+                step.className = 'wizard-step completed';
+            } else if (idx + 1 === currentStep) {
+                step.className = 'wizard-step active';
+            } else {
+                step.className = 'wizard-step';
+            }
+        });
+
+        // Update progress line width
+        const progressPercentage = ((currentStep - 1) / (totalSteps - 1)) * 100;
+        wizardBar.style.width = `${progressPercentage}%`;
+
+        // Controls toggle
+        prevBtn.style.display = currentStep === 1 ? 'none' : 'inline-flex';
+        if (currentStep === totalSteps) {
+            nextBtn.style.display = 'none';
+            submitBtn.style.display = 'inline-flex';
+        } else {
+            nextBtn.style.display = 'inline-flex';
+            submitBtn.style.display = 'none';
+        }
+        lucide.createIcons();
+    }
+
+    // Validation helper
+    function validateSectionInputs() {
+        const currentInputs = document.querySelector(`.form-section[data-section="${currentStep}"]`).querySelectorAll('input[required]');
+        for (let input of currentInputs) {
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    nextBtn.addEventListener('click', () => {
+        if (validateSectionInputs()) {
+            if (currentStep < totalSteps) {
+                currentStep++;
+                updateWizard();
+            }
+        }
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentStep > 1) {
+            currentStep--;
+            updateWizard();
+        }
+    });
+
+    const form = document.getElementById('assessmentForm');
+    form.addEventListener('submit', () => {
+        submitBtn.innerHTML = '<svg class="spin" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Analysing...';
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.8';
+    });
+
+    updateWizard();
 });
 </script>
 <style>

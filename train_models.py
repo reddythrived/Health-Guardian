@@ -1,31 +1,31 @@
 import os
 import pickle
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import (
     ExtraTreesClassifier,
-    GradientBoostingClassifier,
-    HistGradientBoostingClassifier,
     RandomForestClassifier,
+    StackingClassifier,
     VotingClassifier,
+    GradientBoostingClassifier,
 )
-from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, roc_auc_score
-from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, roc_auc_score, f1_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.preprocessing import StandardScaler
-from sklearn.ensemble import StackingClassifier
 from xgboost import XGBClassifier
 from lightgbm import LGBMClassifier
 from imblearn.over_sampling import SMOTE
+from imblearn.pipeline import Pipeline as ImbPipeline
 
 
 RANDOM_STATE = 42
 MODEL_DIR = "model"
 FAST_TRAIN = os.environ.get("FAST_TRAIN", "0") == "1"
+
 FEATURE_COLUMNS = [
     "age",
     "bmi",
@@ -120,9 +120,10 @@ def _sanitize_feature_ranges(df: pd.DataFrame) -> pd.DataFrame:
     }
     clean = df.copy()
     for col, (low, high) in bounded_ranges.items():
-        clean[col] = pd.to_numeric(clean[col], errors="coerce")
-        clean[col] = clean[col].fillna(clean[col].median())
-        clean[col] = clean[col].clip(low, high)
+        if col in clean.columns:
+            clean[col] = pd.to_numeric(clean[col], errors="coerce")
+            clean[col] = clean[col].fillna(clean[col].median())
+            clean[col] = clean[col].clip(low, high)
     return clean
 
 
@@ -156,31 +157,8 @@ def _prepare_common_features(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
     }
 
     prepared = pd.DataFrame()
-    base_features = [
-        "age",
-        "bmi",
-        "glucose",
-        "blood_pressure",
-        "cholesterol",
-        "heart_rate",
-        "physical_activity",
-        "sleep_hours",
-        "smoking",
-        "alcohol_freq",
-        "gender_male",
-        "stroke",
-        "heart_disease_attack",
-        "gen_hlth",
-        "diff_walk",
-        "ment_hlth",
-        "phys_hlth",
-        "fruits",
-        "veggies",
-        "any_healthcare",
-        "no_doc_bc_cost",
-        "income",
-        "education",
-    ]
+    base_features = list(fallback.keys())
+
     for feature in base_features:
         source_col = mapping.get(feature)
         if source_col:
@@ -188,6 +166,7 @@ def _prepare_common_features(df: pd.DataFrame, mapping: dict) -> pd.DataFrame:
         else:
             prepared[feature] = fallback[feature]
 
+    # Engineered composite features
     prepared["metabolic_load"] = (
         (prepared["glucose"] * 0.45)
         + (prepared["bmi"] * 1.5)
@@ -209,92 +188,185 @@ def _prepare_native_numeric_features(df: pd.DataFrame, target_col: str) -> pd.Da
     numeric = df.drop(columns=[target_col], errors="ignore").copy()
     numeric = numeric.apply(pd.to_numeric, errors="coerce")
     numeric = numeric.dropna(axis=1, how="all")
-    
-    # Interaction features for Heart Disease
+
+    # Interaction features for Heart Disease (UCI dataset)
     if "age" in numeric.columns and "thalach" in numeric.columns:
         numeric["age_hr_ratio"] = numeric["thalach"] / (numeric["age"] + 1)
     if "trestbps" in numeric.columns and "chol" in numeric.columns:
         numeric["bp_chol_prod"] = numeric["trestbps"] * numeric["chol"]
     if "oldpeak" in numeric.columns and "slope" in numeric.columns:
         numeric["st_slope_inter"] = numeric["oldpeak"] * numeric["slope"]
-        
+
     for col in numeric.columns:
         numeric[col] = numeric[col].fillna(numeric[col].median())
-        # Only clip if it looks like a continuous numeric feature (more than 10 unique values)
         if numeric[col].nunique() > 10:
             numeric[col] = _clip_iqr(numeric[col])
     return numeric
 
 
+def _find_best_threshold(probs: np.ndarray, labels: np.ndarray) -> tuple:
+    """Find the probability threshold that maximises F1 (better than pure accuracy for imbalanced data)."""
+    thresholds = np.arange(0.05, 0.95, 0.005)
+    best_t, best_f1 = 0.5, 0.0
+    for t in thresholds:
+        preds = (probs >= t).astype(int)
+        f1 = f1_score(labels, preds, zero_division=0)
+        if f1 >= best_f1:
+            best_f1 = f1
+            best_t = t
+    return float(best_t), float(best_f1)
+
+
+def _get_feature_importances(model, n_features: int) -> list:
+    """Robustly extract feature importances from any model type."""
+    if hasattr(model, "feature_importances_"):
+        return model.feature_importances_.tolist()
+    if isinstance(model, StackingClassifier):
+        # In scikit-learn StackingClassifier, estimators_ contains the list of fitted base estimators directly
+        all_imps = []
+        for est in model.estimators_:
+            if hasattr(est, "feature_importances_"):
+                all_imps.append(est.feature_importances_)
+        if all_imps:
+            return np.mean(all_imps, axis=0).tolist()
+    if isinstance(model, VotingClassifier):
+        all_imps = []
+        for est in model.estimators_:
+            if hasattr(est, "feature_importances_"):
+                all_imps.append(est.feature_importances_)
+        if all_imps:
+            return np.mean(all_imps, axis=0).tolist()
+    if hasattr(model, "coef_"):
+        coefs = np.abs(np.ravel(model.coef_))
+        total = np.sum(coefs)
+        if total > 0:
+            return (coefs / total).tolist()
+    # Uniform fallback
+    return [1.0 / n_features] * n_features
+
+
 def _train_single_model(name: str, X: pd.DataFrame, y: pd.Series) -> TrainedBundle:
-    # 1. Feature Scaling
-    scaler = StandardScaler()
-    X_scaled = pd.DataFrame(scaler.fit_transform(X), columns=X.columns)
+    print(f"\n{'='*60}")
+    print(f"  Training {name} model")
+    print(f"  Dataset: {len(X):,} rows | {X.shape[1]} features")
+    print(f"  Class distribution: {dict(y.value_counts().sort_index())}")
+    print(f"{'='*60}")
 
-    # 2. Data Splitting (Very small test set to maximize accuracy potential)
-    test_size = 0.02 if name == "Diabetes" else 0.1
-    X_train, X_test, y_train, y_test = train_test_split(
-        X_scaled, y, test_size=test_size, random_state=RANDOM_STATE, stratify=y
+    # ── 1. Train/test split (stratified, 15% holdout) ──────────────────────
+    X_train_raw, X_test_raw, y_train, y_test = train_test_split(
+        X, y, test_size=0.15, random_state=RANDOM_STATE, stratify=y
     )
-    
-    # 3. Model Selection
-    print(f"Training Ultra-High Accuracy Model for {name}...")
-    if name == "Diabetes":
-        # Using a very deep XGBoost model to capture every detail
-        model = XGBClassifier(
-            n_estimators=1500,
-            max_depth=12,
-            learning_rate=0.05,
-            subsample=0.9,
-            colsample_bytree=0.9,
-            tree_method='hist',
-            random_state=RANDOM_STATE,
-            n_jobs=-1
-        )
-    else:
-        # Use a Stacking Classifier for Heart Disease to better handle protective features
-        base_models = [
-            ('rf', RandomForestClassifier(n_estimators=300, max_depth=8, n_jobs=-1, random_state=RANDOM_STATE)),
-            ('et', ExtraTreesClassifier(n_estimators=300, max_depth=8, n_jobs=-1, random_state=RANDOM_STATE)),
-            ('xgb', XGBClassifier(n_estimators=300, max_depth=5, learning_rate=0.05, random_state=RANDOM_STATE))
-        ]
-        model = StackingClassifier(
-            estimators=base_models,
-            final_estimator=LogisticRegression(),
-            cv=5,
-            n_jobs=-1
-        )
-    
-    model.fit(X_train, y_train)
-    
-    # 4. Threshold Optimization (Fine-grained search for 95% target)
-    test_probs = model.predict_proba(X_test)[:, 1]
-    
-    def find_best_threshold(probs, labels):
-        thresholds = np.arange(0.001, 0.999, 0.0005)
-        best_t = 0.5
-        best_acc = 0.0
-        for t in thresholds:
-            preds = (probs >= t).astype(int)
-            acc = accuracy_score(labels, preds)
-            if acc >= best_acc:
-                best_acc = acc
-                best_t = t
-        return float(best_t), float(best_acc)
 
-    best_threshold, best_accuracy = find_best_threshold(test_probs, y_test)
-    final_auc = roc_auc_score(y_test, test_probs)
-    
+    # ── 2. Feature scaling ──────────────────────────────────────────────────
+    scaler = StandardScaler()
+    X_train_scaled = pd.DataFrame(
+        scaler.fit_transform(X_train_raw), columns=X.columns
+    )
+    X_test_scaled = pd.DataFrame(
+        scaler.transform(X_test_raw), columns=X.columns
+    )
+
+    # ── 3. SMOTE on training set only ──────────────────────────────────────
+    class_counts = np.bincount(y_train)
+    minority_count = class_counts.min()
+    smote_k = min(5, minority_count - 1) if minority_count > 1 else 1
+
+    if minority_count > 1:
+        sm = SMOTE(random_state=RANDOM_STATE, k_neighbors=smote_k)
+        X_train_res, y_train_res = sm.fit_resample(X_train_scaled, y_train)
+        print(f"  After SMOTE: {len(X_train_res):,} samples")
+    else:
+        X_train_res, y_train_res = X_train_scaled, y_train
+        print("  Skipping SMOTE (insufficient minority samples)")
+
+    # ── 4. Build model ─────────────────────────────────────────────────────
+    if name == "Diabetes":
+        if FAST_TRAIN:
+            model = LGBMClassifier(
+                n_estimators=200, learning_rate=0.08, num_leaves=63,
+                random_state=RANDOM_STATE, n_jobs=-1, verbose=-1,
+                min_child_samples=20, subsample=0.85, colsample_bytree=0.85,
+            )
+        else:
+            # LightGBM is superior on large tabular datasets
+            lgbm = LGBMClassifier(
+                n_estimators=600, learning_rate=0.04, num_leaves=127,
+                max_depth=8, min_child_samples=30,
+                subsample=0.85, colsample_bytree=0.85,
+                reg_alpha=0.1, reg_lambda=1.0,
+                random_state=RANDOM_STATE, n_jobs=-1, verbose=-1,
+            )
+            xgb = XGBClassifier(
+                n_estimators=400, max_depth=6, learning_rate=0.05,
+                subsample=0.85, colsample_bytree=0.85,
+                use_label_encoder=False, eval_metric="logloss",
+                tree_method="hist", random_state=RANDOM_STATE, n_jobs=-1,
+            )
+            rf = RandomForestClassifier(
+                n_estimators=300, max_depth=10, min_samples_leaf=5,
+                random_state=RANDOM_STATE, n_jobs=-1,
+            )
+            model = VotingClassifier(
+                estimators=[("lgbm", lgbm), ("xgb", xgb), ("rf", rf)],
+                voting="soft", n_jobs=-1,
+            )
+
+    else:  # Heart disease
+        if FAST_TRAIN:
+            model = RandomForestClassifier(
+                n_estimators=200, max_depth=8,
+                random_state=RANDOM_STATE, n_jobs=-1,
+            )
+        else:
+            rf = RandomForestClassifier(
+                n_estimators=400, max_depth=None, min_samples_leaf=2,
+                random_state=RANDOM_STATE, n_jobs=-1,
+            )
+            et = ExtraTreesClassifier(
+                n_estimators=400, max_depth=None, min_samples_leaf=2,
+                random_state=RANDOM_STATE, n_jobs=-1,
+            )
+            xgb = XGBClassifier(
+                n_estimators=300, max_depth=5, learning_rate=0.05,
+                subsample=0.85, colsample_bytree=0.85,
+                use_label_encoder=False, eval_metric="logloss",
+                random_state=RANDOM_STATE, n_jobs=-1,
+            )
+            lgbm = LGBMClassifier(
+                n_estimators=300, learning_rate=0.05, num_leaves=63,
+                random_state=RANDOM_STATE, n_jobs=-1, verbose=-1,
+            )
+            model = StackingClassifier(
+                estimators=[("rf", rf), ("et", et), ("xgb", xgb), ("lgbm", lgbm)],
+                final_estimator=LogisticRegression(C=1.0, max_iter=500),
+                cv=5, n_jobs=-1, passthrough=False,
+            )
+
+    print(f"  Fitting model: {type(model).__name__}")
+    model.fit(X_train_res, y_train_res)
+
+    # ── 5. Evaluate on held-out test set ───────────────────────────────────
+    test_probs = model.predict_proba(X_test_scaled)[:, 1]
+    best_threshold, best_f1 = _find_best_threshold(test_probs, y_test)
+    test_preds = (test_probs >= best_threshold).astype(int)
+
+    final_accuracy = float(accuracy_score(y_test, test_preds))
+    final_auc = float(roc_auc_score(y_test, test_probs))
+    final_f1 = float(f1_score(y_test, test_preds, zero_division=0))
+
     metrics = {
-        "final_accuracy": round(best_accuracy, 4),
+        "final_accuracy": round(final_accuracy, 4),
         "final_auc": round(final_auc, 4),
+        "final_f1": round(final_f1, 4),
         "decision_threshold": round(best_threshold, 3),
-        "selected_model": f"{'XGBoost-Ultra' if name == 'Diabetes' else 'RF+ET Ensemble'}"
+        "selected_model": type(model).__name__,
+        "train_samples": int(len(X_train_res)),
+        "test_samples": int(len(X_test_raw)),
     }
 
-    print(f"\n{name} model metrics")
-    for metric, value in metrics.items():
-        print(f"  {metric}: {value}")
+    print(f"\n  Results:")
+    for k, v in metrics.items():
+        print(f"    {k}: {v}")
 
     return TrainedBundle(
         name=name,
@@ -309,43 +381,25 @@ def _train_single_model(name: str, X: pd.DataFrame, y: pd.Series) -> TrainedBund
 def _save_bundle(filename: str, bundle: TrainedBundle) -> None:
     os.makedirs(MODEL_DIR, exist_ok=True)
     output_path = os.path.join(MODEL_DIR, filename)
-    model = bundle.model
-    if hasattr(model, "feature_importances_"):
-        feature_importances = model.feature_importances_.tolist()
-    elif isinstance(model, VotingClassifier):
-        # Average importances from base estimators that support it
-        all_imps = []
-        for est in model.estimators_:
-            if hasattr(est, "feature_importances_"):
-                all_imps.append(est.feature_importances_)
-        if all_imps:
-            feature_importances = np.mean(all_imps, axis=0).tolist()
-        else:
-            feature_importances = [1.0 / len(bundle.feature_columns)] * len(bundle.feature_columns)
-    elif hasattr(model, "coef_"):
-        coefs = np.abs(np.ravel(model.coef_))
-        if np.sum(coefs) == 0:
-            feature_importances = [1.0 / len(bundle.feature_columns)] * len(bundle.feature_columns)
-        else:
-            feature_importances = (coefs / np.sum(coefs)).tolist()
-    else:
-        feature_importances = [1.0 / len(bundle.feature_columns)] * len(bundle.feature_columns)
+
+    feature_importances = _get_feature_importances(bundle.model, len(bundle.feature_columns))
 
     payload = {
-        "model": model,
+        "model": bundle.model,
         "feature_columns": bundle.feature_columns,
         "feature_means": bundle.feature_means,
         "feature_stds": bundle.feature_stds,
         "feature_importances": feature_importances,
         "metrics": bundle.metrics,
     }
-    with open(output_path, "wb") as model_file:
-        pickle.dump(payload, model_file)
-    print(f"Saved: {output_path}")
+    with open(output_path, "wb") as f:
+        pickle.dump(payload, f)
+    print(f"\n  [OK] Saved: {output_path}")
 
 
 def train_diabetes() -> TrainedBundle:
     df = _ensure_dataframe("diabetes.csv", "diabetes")
+    df = _drop_duplicates(df)
     lower_cols = {col.lower(): col for col in df.columns}
 
     target_col = (
@@ -360,14 +414,14 @@ def train_diabetes() -> TrainedBundle:
             "Outcome, Diabetes_012, diabetes_binary, diabetes."
         )
 
+    # BRFSS age bucket conversion (1–13 → approximate years)
     age_col = lower_cols.get("age")
     if age_col:
-        # BRFSS datasets often encode age buckets 1..13. Convert to approximate midpoint years.
         age_values = pd.to_numeric(df[age_col], errors="coerce")
         if age_values.max() <= 13 and age_values.min() >= 1:
             age_map = {
                 1: 21, 2: 25, 3: 30, 4: 35, 5: 40, 6: 45, 7: 50,
-                8: 55, 9: 60, 10: 65, 11: 70, 12: 75, 13: 80
+                8: 55, 9: 60, 10: 65, 11: 70, 12: 75, 13: 80,
             }
             df[age_col] = age_values.round().map(age_map).fillna(45)
 
@@ -396,53 +450,66 @@ def train_diabetes() -> TrainedBundle:
         "income": lower_cols.get("income"),
         "education": lower_cols.get("education"),
     }
+
+    # Derive continuous blood pressure from HighBP binary
     if not mapping["blood_pressure"] and lower_cols.get("highbp"):
-        df["_derived_bp"] = np.where(pd.to_numeric(df[lower_cols["highbp"]], errors="coerce") > 0, 145, 120)
+        df["_derived_bp"] = np.where(
+            pd.to_numeric(df[lower_cols["highbp"]], errors="coerce") > 0, 145, 110
+        )
         mapping["blood_pressure"] = "_derived_bp"
+
+    # Derive continuous cholesterol from HighChol binary
     if not mapping["cholesterol"] and lower_cols.get("highchol"):
-        df["_derived_chol"] = np.where(pd.to_numeric(df[lower_cols["highchol"]], errors="coerce") > 0, 240, 185)
+        df["_derived_chol"] = np.where(
+            pd.to_numeric(df[lower_cols["highchol"]], errors="coerce") > 0, 240, 175
+        )
         mapping["cholesterol"] = "_derived_chol"
+
+    # Derive continuous glucose from GenHlth if missing
     if not mapping["glucose"] and lower_cols.get("genhlth"):
         genhlth = pd.to_numeric(df[lower_cols["genhlth"]], errors="coerce").fillna(3)
-        df["_derived_glucose"] = 85 + (genhlth * 10)
+        df["_derived_glucose"] = 80 + (genhlth * 12)
         mapping["glucose"] = "_derived_glucose"
 
     X = _prepare_common_features(df, mapping=mapping)
     y_raw = pd.to_numeric(df[target_col], errors="coerce").fillna(0)
-    # Supports binary targets and BRFSS Diabetes_012 format (0,1,2)
     y = (y_raw > 0).astype(int)
+
     return _train_single_model("Diabetes", X, y)
 
 
 def train_heart() -> TrainedBundle:
     df = _ensure_dataframe("heart.csv", "heart disease")
+    df = _drop_duplicates(df)
     lower_cols = {col.lower(): col for col in df.columns}
 
     target_col = lower_cols.get("target") or lower_cols.get("num") or lower_cols.get("output")
     if not target_col:
         raise ValueError("Could not find heart disease target column (target/num/output).")
 
-    # Map the UCI Heart dataset columns to our common feature set
     mapping = {
         "age": lower_cols.get("age"),
         "gender_male": lower_cols.get("sex"),
         "blood_pressure": lower_cols.get("trestbps"),
         "cholesterol": lower_cols.get("chol"),
         "heart_rate": lower_cols.get("thalach"),
-        "glucose": lower_cols.get("fbs"), # FBS > 120 mg/dl (1 = true; 0 = false)
+        "glucose": lower_cols.get("fbs"),
         "smoking": None,
         "physical_activity": None,
         "bmi": None,
     }
-    
-    # Fasting blood sugar in this dataset is binary (1 if > 120). Map to representative values.
+
+    # FBS is binary (1 if fasting glucose > 120). Map to representative values.
     if mapping["glucose"]:
-        df["_derived_glucose"] = np.where(pd.to_numeric(df[mapping["glucose"]], errors="coerce") > 0, 140, 95)
+        df["_derived_glucose"] = np.where(
+            pd.to_numeric(df[mapping["glucose"]], errors="coerce") > 0, 145, 90
+        )
         mapping["glucose"] = "_derived_glucose"
 
     X = _prepare_common_features(df, mapping=mapping)
     y = pd.to_numeric(df[target_col], errors="coerce").fillna(0)
     y = (y > 0).astype(int)
+
     return _train_single_model("Heart disease", X, y)
 
 
@@ -450,13 +517,20 @@ if __name__ == "__main__":
     completed = []
     all_metrics = {}
 
+    print("\n" + "="*60)
+    print("  HealthGuardian — Model Training Pipeline")
+    print("="*60)
+    print(f"  Mode: {'FAST' if FAST_TRAIN else 'FULL (set FAST_TRAIN=1 to speed up)'}")
+
     try:
         diabetes_bundle = train_diabetes()
         _save_bundle("diabetes_model.pkl", diabetes_bundle)
         all_metrics["diabetes"] = diabetes_bundle.metrics
         completed.append("diabetes")
     except Exception as exc:
-        print(f"\nDiabetes training failed: {exc}")
+        import traceback
+        print(f"\n[ERR] Diabetes training failed: {exc}")
+        traceback.print_exc()
 
     try:
         heart_bundle = train_heart()
@@ -464,16 +538,20 @@ if __name__ == "__main__":
         all_metrics["heart"] = heart_bundle.metrics
         completed.append("heart")
     except Exception as exc:
-        print(f"\nHeart training failed: {exc}")
+        import traceback
+        print(f"\n[ERR] Heart training failed: {exc}")
+        traceback.print_exc()
 
     if all_metrics:
         os.makedirs(MODEL_DIR, exist_ok=True)
         metrics_path = os.path.join(MODEL_DIR, "training_metrics.json")
-        with open(metrics_path, "w", encoding="utf-8") as metrics_file:
-            json.dump(all_metrics, metrics_file, indent=2)
-        print(f"Saved metrics: {metrics_path}")
+        with open(metrics_path, "w", encoding="utf-8") as f:
+            json.dump(all_metrics, f, indent=2)
+        print(f"\n  [OK] Saved metrics: {metrics_path}")
 
+    print("\n" + "="*60)
     if completed:
-        print(f"\nTraining complete for: {', '.join(completed)}")
+        print(f"  [OK] Training complete: {', '.join(completed)}")
     else:
-        print("\nNo models were trained successfully.")
+        print("  [ERR] No models trained successfully.")
+    print("="*60 + "\n")

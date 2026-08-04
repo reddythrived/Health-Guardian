@@ -2,39 +2,55 @@
 {% block title %}Sign In — HealthGuardian{% endblock %}
 
 {% block content %}
-<div style="padding-top:9rem;padding-bottom:6rem;" class="reveal">
-    <div class="auth-card">
-        <div class="auth-logo">
-            <i data-lucide="shield-plus"></i>
-            <h2>Welcome Back</h2>
-            <p>Sign in to access your health vault</p>
+</div> <!-- Close default base container to allow split-screen layout -->
+<div class="auth-split-container reveal">
+    <!-- Left panel decorative visual description -->
+    <div class="auth-visual-side">
+        <div style="max-width:460px;">
+            <div class="section-label"><i data-lucide="shield-check"></i> Advanced Biometric Security</div>
+            <h2 style="font-size:2.25rem;font-weight:900;line-height:1.2;margin-bottom:1.5rem;letter-spacing:-0.03em;">Your Private Health Vault.</h2>
+            <p style="color:var(--text-dim);font-size:1.05rem;line-height:1.7;margin-bottom:2rem;">
+                All physiological details are stored in your secure workspace, protected with end-to-end cryptographic hashing protocols. Local processing protects your medical anonymity.
+            </p>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <div style="width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);"></div>
+                <span style="font-size:0.85rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.05em;">System status: Operational</span>
+            </div>
         </div>
-        <form method="POST">
-            <div class="form-group">
-                <label>Username or Email</label>
-                <div class="input-wrapper">
-                    <i data-lucide="user"></i>
-                    <input type="text" name="username" placeholder="Enter your username or email" required autofocus>
-                </div>
+    </div>
+
+    <!-- Right panel login form -->
+    <div class="auth-form-side">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i data-lucide="shield-plus"></i>
+                <h2>Welcome Back</h2>
+                <p>Sign in to access your diagnostic metrics</p>
             </div>
-            <div class="form-group">
-                <label>Password</label>
-                <div class="input-wrapper">
-                    <i data-lucide="lock"></i>
-                    <input type="password" name="password" placeholder="Enter your password" required>
+            <form method="POST">
+                <div class="form-group">
+                    <label>Username or Email</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="user"></i>
+                        <input type="text" name="username" placeholder="Enter your username or email" required autofocus>
+                    </div>
                 </div>
+                <div class="form-group" style="margin-top:1.5rem;">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="lock"></i>
+                        <input type="password" name="password" placeholder="Enter your password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-vault" style="width:100%;justify-content:center;margin:2.5rem 0 0;">
+                    Sign In <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+            <div class="auth-footer">
+                Don't have an account? <a href="{{ url_for('register') }}">Create one free</a>
             </div>
-            <button type="submit" class="btn-vault" style="width:100%;justify-content:center;margin:1.5rem 0 0;">
-                Sign In <i data-lucide="arrow-right"></i>
-            </button>
-        </form>
-        <div class="auth-footer">
-            Don't have an account? <a href="{{ url_for('register') }}">Create one free</a>
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });</script>
+<div> <!-- Open container tag to match base.html structure closing -->
 {% endblock %}

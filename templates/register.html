@@ -2,46 +2,114 @@
 {% block title %}Create Account — HealthGuardian{% endblock %}
 
 {% block content %}
-<div style="padding-top:9rem;padding-bottom:6rem;" class="reveal">
-    <div class="auth-card">
-        <div class="auth-logo">
-            <i data-lucide="shield-plus"></i>
-            <h2>Create Your Vault</h2>
-            <p>Start tracking your health trajectory today</p>
+</div> <!-- Close default base container to allow split-screen layout -->
+<div class="auth-split-container reveal">
+    <!-- Left panel decorative visual description -->
+    <div class="auth-visual-side">
+        <div style="max-width:460px;">
+            <div class="section-label"><i data-lucide="sparkles"></i> AI Health Intelligence</div>
+            <h2 style="font-size:2.25rem;font-weight:900;line-height:1.2;margin-bottom:1.5rem;letter-spacing:-0.03em;">Join the Next Era of Preventative Medicine.</h2>
+            <p style="color:var(--text-dim);font-size:1.05rem;line-height:1.7;margin-bottom:2rem;">
+                Set up your profile to run advanced diagnostic assessments and monitor cardiovascular indicators using local analytics tools.
+            </p>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <div style="width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);"></div>
+                <span style="font-size:0.85rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.05em;">Compliant local analysis active</span>
+            </div>
         </div>
-        <form method="POST">
-            <div class="form-group">
-                <label>Username</label>
-                <div class="input-wrapper">
-                    <i data-lucide="user"></i>
-                    <input type="text" name="username" placeholder="Choose a username" required autofocus>
-                </div>
+    </div>
+
+    <!-- Right panel register form -->
+    <div class="auth-form-side">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i data-lucide="shield-plus"></i>
+                <h2>Create Your Vault</h2>
+                <p>Start tracking your biometrics trajectory today</p>
             </div>
-            <div class="form-group">
-                <label>Email Address</label>
-                <div class="input-wrapper">
-                    <i data-lucide="mail"></i>
-                    <input type="email" name="email" placeholder="your@email.com" required>
+            <form method="POST">
+                <div class="form-group">
+                    <label>Username</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="user"></i>
+                        <input type="text" name="username" placeholder="Choose a username" required autofocus>
+                    </div>
                 </div>
-            </div>
-            <div class="form-group">
-                <label>Password</label>
-                <div class="input-wrapper">
-                    <i data-lucide="lock"></i>
-                    <input type="password" name="password" placeholder="Create a strong password" required minlength="8">
+                <div class="form-group" style="margin-top:1.25rem;">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="mail"></i>
+                        <input type="email" name="email" placeholder="your@email.com" required>
+                    </div>
                 </div>
+                <div class="form-group" style="margin-top:1.25rem;">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="lock"></i>
+                        <input type="password" name="password" id="passwordInput" placeholder="Create a strong password" required minlength="8">
+                    </div>
+                    <!-- Password strength interactive bar -->
+                    <div class="password-strength-meter">
+                        <div class="password-strength-fill" id="strengthBar"></div>
+                    </div>
+                    <span class="password-strength-text" id="strengthText" style="color:var(--text-muted);">Strength: --</span>
+                </div>
+                <button type="submit" class="btn-vault" style="width:100%;justify-content:center;margin:2.5rem 0 0;">
+                    Create Account <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+            <div class="auth-footer">
+                Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
             </div>
-            <button type="submit" class="btn-vault" style="width:100%;justify-content:center;margin:1.5rem 0 0;">
-                Create Account <i data-lucide="arrow-right"></i>
-            </button>
-        </form>
-        <div class="auth-footer">
-            Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
         </div>
     </div>
 </div>
+<div> <!-- Open container tag to match base.html structure closing -->
 {% endblock %}
 
 {% block scripts %}
-<script>document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    
+    // Interactive Password strength meter logic
+    const passwordInput = document.getElementById('passwordInput');
+    const strengthBar = document.getElementById('strengthBar');
+    const strengthText = document.getElementById('strengthText');
+
+    if(passwordInput && strengthBar && strengthText) {
+        passwordInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            let score = 0;
+            if(!val) {
+                strengthBar.style.width = '0';
+                strengthText.textContent = 'Strength: --';
+                strengthText.style.color = 'var(--text-muted)';
+                return;
+            }
+            if(val.length >= 8) score++;
+            if(/[A-Z]/.test(val)) score++;
+            if(/[0-9]/.test(val)) score++;
+            if(/[^A-Za-z0-9]/.test(val)) score++;
+
+            let pct = (score / 4) * 100;
+            strengthBar.style.width = pct + '%';
+
+            if(score <= 1) {
+                strengthBar.style.backgroundColor = 'var(--red)';
+                strengthText.textContent = 'Strength: Weak';
+                strengthText.style.color = 'var(--red)';
+            } else if(score <= 3) {
+                strengthBar.style.backgroundColor = 'var(--yellow)';
+                strengthText.textContent = 'Strength: Medium';
+                strengthText.style.color = 'var(--yellow)';
+            } else {
+                strengthBar.style.backgroundColor = 'var(--green)';
+                strengthText.textContent = 'Strength: Strong';
+                strengthText.style.color = 'var(--green)';
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

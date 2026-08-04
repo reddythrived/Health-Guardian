@@ -1,14 +1,20 @@
 {
   "diabetes": {
-    "final_accuracy": 0.8518,
-    "final_auc": 0.7812,
-    "decision_threshold": 0.829,
-    "selected_model": "XGBoost-Ultra"
+    "final_accuracy": 0.7779,
+    "final_auc": 0.8114,
+    "final_f1": 0.4986,
+    "decision_threshold": 0.345,
+    "selected_model": "VotingClassifier",
+    "train_samples": 323092,
+    "test_samples": 34468
   },
   "heart": {
-    "final_accuracy": 1.0,
-    "final_auc": 1.0,
-    "decision_threshold": 0.759,
-    "selected_model": "RF+ET Ensemble"
+    "final_accuracy": 0.6957,
+    "final_auc": 0.72,
+    "final_f1": 0.7407,
+    "decision_threshold": 0.43,
+    "selected_model": "StackingClassifier",
+    "train_samples": 278,
+    "test_samples": 46
   }
 }

@@ -15,7 +15,7 @@
                 <a href="{{ url_for('dashboard', days='7') }}"  class="pill {% if selected_days=='7'  %}active{% endif %}">7d</a>
                 <a href="{{ url_for('dashboard', days='30') }}" class="pill {% if selected_days=='30' %}active{% endif %}">30d</a>
                 <a href="{{ url_for('dashboard', days='90') }}" class="pill {% if selected_days=='90' %}active{% endif %}">90d</a>
-                <a href="{{ url_for('dashboard') }}"            class="pill {% if selected_days=='all'%}active{% endif %}">All</a>
+                <a href="{{ url_for('dashboard') }}"            class="pill {% if selected_days=='all' or not selected_days %}active{% endif %}">All</a>
             </div>
             <a href="{{ url_for('export_history') }}" class="btn-sm">
                 <i data-lucide="download"></i> Export CSV
@@ -168,23 +168,23 @@ document.addEventListener('DOMContentLoaded', function () {
     const diabetes = {{ diabetes_series | tojson }};
     const heart = {{ heart_series | tojson }};
 
-    const gridColor = 'rgba(255,255,255,0.05)';
-    const tickColor = '#7a7f99';
+    const gridColor = 'rgba(255,255,255,0.03)';
+    const tickColor = '#9ca3af';
 
     const commonOptions = {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 1000, easing: 'easeInOutQuart' },
+        animation: { duration: 1200, easing: 'easeInOutQuart' },
         interaction: { mode: 'index', intersect: false },
         plugins: {
             legend: { display: false },
             tooltip: {
                 backgroundColor: 'rgba(10,12,24,0.95)',
-                borderColor: 'rgba(255,255,255,0.1)',
+                borderColor: 'rgba(255,255,255,0.08)',
                 borderWidth: 1,
                 padding: 12,
                 titleColor: '#fff',
-                bodyColor: '#7a7f99',
+                bodyColor: '#9ca3af',
                 titleFont: { size: 13, weight: '700' },
                 bodyFont: { size: 12 },
                 cornerRadius: 10,
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const { ctx, chartArea } = chart;
                     if (!chartArea) return 'transparent';
                     const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                    gradient.addColorStop(0, 'rgba(79,140,255,0.25)');
+                    gradient.addColorStop(0, 'rgba(79,140,255,0.2)');
                     gradient.addColorStop(1, 'rgba(79,140,255,0)');
                     return gradient;
                 },
@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 borderWidth: 2.5,
                 pointRadius: 4,
                 pointBackgroundColor: '#4f8cff',
-                pointBorderColor: '#07080d',
+                pointBorderColor: '#030408',
                 pointBorderWidth: 2,
                 pointHoverRadius: 6
             }]
@@ -248,39 +248,31 @@ document.addEventListener('DOMContentLoaded', function () {
             labels: labels,
             datasets: [
                 {
-                    label: 'Diabetes Risk',
+                    label: 'Diabetes',
                     data: diabetes,
-                    borderColor: '#4f8cff',
-                    backgroundColor: 'rgba(79,140,255,0.08)',
-                    fill: true,
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'transparent',
                     tension: 0.4,
                     borderWidth: 2.5,
-                    pointRadius: 4,
-                    pointBackgroundColor: '#4f8cff',
-                    pointBorderColor: '#07080d',
-                    pointBorderWidth: 2,
-                    pointHoverRadius: 6
+                    pointRadius: 3,
+                    pointBackgroundColor: '#8b5cf6',
+                    pointHoverRadius: 5
                 },
                 {
-                    label: 'Cardio Risk',
+                    label: 'Cardio',
                     data: heart,
-                    borderColor: '#ff4f6a',
-                    backgroundColor: 'rgba(255,79,106,0.06)',
-                    fill: true,
+                    borderColor: '#f43f5e',
+                    backgroundColor: 'transparent',
                     tension: 0.4,
                     borderWidth: 2.5,
-                    pointRadius: 4,
-                    pointBackgroundColor: '#ff4f6a',
-                    pointBorderColor: '#07080d',
-                    pointBorderWidth: 2,
-                    pointHoverRadius: 6
+                    pointRadius: 3,
+                    pointBackgroundColor: '#f43f5e',
+                    pointHoverRadius: 5
                 }
             ]
         },
         options: commonOptions
     });
-
-    lucide.createIcons();
 });
 </script>
 {% endif %}

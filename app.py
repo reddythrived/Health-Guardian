@@ -142,7 +142,7 @@ def to_feature_vector(form_data):
     return {
         "age": age,
         "bmi": float(bmi),
-        "sex": sex,
+        "gender_male": sex,   # fixed: training uses "gender_male" not "sex"
         "glucose": glucose,
         "blood_pressure": blood_pressure,
         "cholesterol": cholesterol,
@@ -831,6 +831,19 @@ def dashboard():
     )
 
 
+@app.route("/health")
+def health_check():
+    diabetes_loaded = "DIABETES_MODEL" in app.config and app.config["DIABETES_MODEL"] is not None
+    heart_loaded = "HEART_MODEL" in app.config and app.config["HEART_MODEL"] is not None
+    return {
+        "status": "healthy" if (diabetes_loaded and heart_loaded) else "unhealthy",
+        "models": {
+            "diabetes": "loaded" if diabetes_loaded else "failed",
+            "heart": "loaded" if heart_loaded else "failed"
+        }
+    }
+
+
 @app.route("/history/export")
 @login_required
 def export_history():
@@ -866,6 +879,8 @@ def configure_app():
     app.config["GROK_API_KEY"] = os.environ.get("GROK_API_KEY", "")
 
 
+# Initialize models and DB at import time (required for gunicorn/production)
+configure_app()
+
 if __name__ == "__main__":
-    configure_app()
-    app.run(debug=True)
+    app.run(debug=False, host="0.0.0.0", port=7860)

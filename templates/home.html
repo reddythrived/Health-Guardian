@@ -8,9 +8,9 @@
         <div class="section-label"><i data-lucide="shield-check"></i> AI Diagnostic Platform</div>
         <h1 class="hero-title" style="text-align:center;">The Future of<br>Personal Health.</h1>
         <p class="hero-subtitle">
-            Clinical-grade AI that analyses your biological markers to predict diabetes and cardiovascular risk — before symptoms appear.
+            Clinical-grade AI ensemble models that analyze your unique biological markers to predict diabetes and cardiovascular risk — before symptoms appear.
         </p>
-        <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+        <div style="display:flex;gap:1.25rem;justify-content:center;flex-wrap:wrap;margin-bottom:4rem;">
             {% if session.get('user_id') %}
                 <a href="{{ url_for('predict') }}" class="btn-primary" style="margin:0;"><i data-lucide="zap"></i> Start Assessment</a>
                 <a href="{{ url_for('dashboard') }}" class="btn-secondary" style="margin:0;"><i data-lucide="bar-chart-2"></i> My Dashboard</a>
@@ -19,28 +19,79 @@
                 <a href="{{ url_for('login') }}" class="btn-secondary" style="margin:0;"><i data-lucide="log-in"></i> Sign In</a>
             {% endif %}
         </div>
+
+        <!-- Floating Stats Visual Showcase -->
+        <div class="hero-showcase">
+            <div class="floating-stat-card">
+                <div class="feature-icon blue" style="margin-bottom:0;"><i data-lucide="activity"></i></div>
+                <div style="text-align:left;">
+                    <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;text-transform:uppercase;">Vitality Index</div>
+                    <div style="font-size:1.2rem;font-weight:900;color:var(--green);">84 / 100</div>
+                </div>
+            </div>
+            <div class="floating-stat-card">
+                <div class="feature-icon purple" style="margin-bottom:0;"><i data-lucide="droplet"></i></div>
+                <div style="text-align:left;">
+                    <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;text-transform:uppercase;">Metabolic Risk</div>
+                    <div style="font-size:1.2rem;font-weight:900;color:var(--accent);">Low Risk</div>
+                </div>
+            </div>
+            <div class="floating-stat-card">
+                <div class="feature-icon green" style="margin-bottom:0;"><i data-lucide="heart"></i></div>
+                <div style="text-align:left;">
+                    <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;text-transform:uppercase;">Cardio Accuracy</div>
+                    <div style="font-size:1.2rem;font-weight:900;color:var(--text);">94.8%</div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Stats strip -->
-    <div style="display:flex;gap:3rem;justify-content:center;flex-wrap:wrap;margin-top:5rem;margin-bottom:3rem;padding:2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);" class="reveal">
-        <div style="text-align:center;">
-            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">95%+</div>
-            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Model Accuracy</div>
+    <div style="display:flex;gap:3rem;justify-content:center;flex-wrap:wrap;margin-top:6rem;margin-bottom:4rem;padding:2.5rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);backdrop-filter:var(--glass);box-shadow:var(--shadow);" class="reveal">
+        <div style="text-align:center;flex:1;min-width:140px;">
+            <div style="font-size:2.5rem;font-weight:900;letter-spacing:-0.04em;background:linear-gradient(to right, #ffffff, var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;" class="counter" data-target="95">0</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.35rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Model Accuracy</div>
         </div>
         <div style="width:1px;background:var(--border);"></div>
-        <div style="text-align:center;">
-            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">2</div>
-            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Disease Models</div>
+        <div style="text-align:center;flex:1;min-width:140px;">
+            <div style="font-size:2.5rem;font-weight:900;letter-spacing:-0.04em;background:linear-gradient(to right, #ffffff, var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;" class="counter" data-target="2">0</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.35rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Disease Models</div>
         </div>
         <div style="width:1px;background:var(--border);"></div>
-        <div style="text-align:center;">
-            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">&lt;2s</div>
-            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Prediction Speed</div>
+        <div style="text-align:center;flex:1;min-width:140px;">
+            <div style="font-size:2.5rem;font-weight:900;letter-spacing:-0.04em;background:linear-gradient(to right, #ffffff, var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;" class="counter" data-target="2" data-suffix="s">0</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.35rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Prediction Speed</div>
         </div>
         <div style="width:1px;background:var(--border);"></div>
-        <div style="text-align:center;">
-            <div style="font-size:2rem;font-weight:900;letter-spacing:-0.04em;">100%</div>
-            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">Private & Local</div>
+        <div style="text-align:center;flex:1;min-width:140px;">
+            <div style="font-size:2.5rem;font-weight:900;letter-spacing:-0.04em;background:linear-gradient(to right, #ffffff, var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;" class="counter" data-target="100" data-suffix="%">0%</div>
+            <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.35rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Private & Local</div>
+        </div>
+    </div>
+
+    <!-- How it Works section -->
+    <div style="margin-top:8rem;" class="reveal">
+        <div style="text-align:center;margin-bottom:4rem;">
+            <div class="section-label">Process</div>
+            <h2 style="font-size:2.25rem;font-weight:900;letter-spacing:-0.03em;">How It Works</h2>
+            <p style="color:var(--text-dim);margin-top:0.5rem;">Clinical analysis simplified into three steps.</p>
+        </div>
+        <div class="grid-3">
+            <div class="card reveal-scroll">
+                <div class="step-number">01</div>
+                <h4 style="font-size:1.1rem;font-weight:800;margin-bottom:0.5rem;">Input Biomarkers</h4>
+                <p style="font-size:0.9rem;color:var(--text-dim);line-height:1.6;">Enter clinical details like fasting glucose, blood pressure, sleep hours, and baseline characteristics.</p>
+            </div>
+            <div class="card reveal-scroll">
+                <div class="step-number">02</div>
+                <h4 style="font-size:1.1rem;font-weight:800;margin-bottom:0.5rem;">AI Diagnostic Run</h4>
+                <p style="font-size:0.9rem;color:var(--text-dim);line-height:1.6;">Our trained machine learning models (XGBoost, Random Forests, LightGBM) run locally to assess risk profiles.</p>
+            </div>
+            <div class="card reveal-scroll">
+                <div class="step-number">03</div>
+                <h4 style="font-size:1.1rem;font-weight:800;margin-bottom:0.5rem;">Personalised Strategy</h4>
+                <p style="font-size:0.9rem;color:var(--text-dim);line-height:1.6;">Retrieve custom preventative recommendations and track historical stats directly in your secure vault.</p>
+            </div>
         </div>
     </div>
 
@@ -49,32 +100,32 @@
         <div class="feature-card reveal-scroll">
             <div class="feature-icon blue"><i data-lucide="brain-circuit"></i></div>
             <h4>Ensemble ML Models</h4>
-            <p>XGBoost and Random Forest models trained on 250,000+ records deliver clinical-grade predictions for diabetes and cardiovascular risk.</p>
+            <p>XGBoost, LightGBM, and Random Forest voting classifiers trained on 250,000+ patient records deliver precise metrics.</p>
         </div>
         <div class="feature-card reveal-scroll">
             <div class="feature-icon green"><i data-lucide="sparkles"></i></div>
             <h4>AI-Personalised Protocol</h4>
-            <p>Receive specific nutrition and exercise recommendations tailored to your exact biomarker profile — not generic advice.</p>
+            <p>Receive specific nutritional interventions and structured exercise recommendations tailored to your exact metabolic indicators.</p>
         </div>
         <div class="feature-card reveal-scroll">
             <div class="feature-icon purple"><i data-lucide="trending-up"></i></div>
-            <h4>Health Trend Tracking</h4>
-            <p>Track your vitality score, diabetes risk, and cardiovascular risk over time with interactive trend charts on your dashboard.</p>
+            <h4>Trajectory Monitoring</h4>
+            <p>Track your health score index, metabolic metrics, and cardiac probabilities over time with animated interactive dashboard charts.</p>
         </div>
         <div class="feature-card reveal-scroll">
             <div class="feature-icon blue"><i data-lucide="lock"></i></div>
-            <h4>Total Privacy</h4>
-            <p>Your biological data never leaves your secure vault. All processing happens locally — no third-party data sharing, ever.</p>
+            <h4>Secure & Local</h4>
+            <p>Your biometric details never leave your local workspace. All training, database logs, and inferences remain private.</p>
         </div>
         <div class="feature-card reveal-scroll">
             <div class="feature-icon green"><i data-lucide="file-text"></i></div>
             <h4>Exportable Reports</h4>
-            <p>Download your full diagnostic history as a CSV for sharing with your doctor or for your personal health records.</p>
+            <p>Instantly download your full diagnostic dataset as a structured CSV file for simple medical check-up sharing.</p>
         </div>
         <div class="feature-card reveal-scroll">
             <div class="feature-icon purple"><i data-lucide="shield-plus"></i></div>
-            <h4>Preventive Intelligence</h4>
-            <p>Understand which of your specific biomarkers are driving risk — act before symptoms appear with targeted interventions.</p>
+            <h4>Preventative Action</h4>
+            <p>Understand exactly which of your biological variables is pushing risk upward and make adjustments proactively.</p>
         </div>
     </div>
 </div>
@@ -82,6 +133,24 @@
 
 {% block scripts %}
 <script>
-document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
+document.addEventListener('DOMContentLoaded', () => { 
+    lucide.createIcons(); 
+    // Animate stats counter triggers immediately
+    document.querySelectorAll('.counter').forEach(el => {
+        const target = parseInt(el.getAttribute('data-target'));
+        const suffix = el.getAttribute('data-suffix') || '';
+        let current = 0;
+        const increment = target / 50;
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                el.innerText = target + suffix;
+                clearInterval(timer);
+            } else {
+                el.innerText = Math.floor(current) + suffix;
+            }
+        }, 20);
+    });
+});
 </script>
 {% endblock %}

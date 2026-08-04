@@ -15,25 +15,40 @@
     <div class="grid-2" style="margin-bottom:2.5rem;">
 
         <!-- Vitality Score -->
-        <div class="card" style="text-align:center;padding:3rem 2rem;">
-            <div class="stat-label" style="text-align:center;margin-bottom:1.5rem;">Vitality Index</div>
-            <div class="score-circle-wrap" id="scoreCircle">
-                <div class="score-inner">
-                    <span class="score-num">{{ result.health_score }}</span>
-                    <span class="score-lbl">out of 100</span>
+        <div class="card" style="text-align:center;padding:3rem 2.25rem;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+            <div class="stat-label" style="text-align:center;margin-bottom:1.5rem;width:100%;">Vitality Index</div>
+            
+            <div class="result-gauge-container">
+                <!-- SVG circular gauge with gradient border -->
+                <svg width="220" height="220" viewBox="0 0 220 220" style="transform: rotate(-90deg);">
+                    <circle cx="110" cy="110" r="95" stroke="rgba(255,255,255,0.03)" stroke-width="12" fill="transparent"/>
+                    <circle cx="110" cy="110" r="95" id="gaugeProgress" stroke="url(#gaugeGradient)" stroke-width="12" fill="transparent" 
+                            stroke-dasharray="596.9" stroke-dashoffset="596.9" stroke-linecap="round" style="transition: stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1);"/>
+                    <defs>
+                        <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#4f8cff"/>
+                            <stop offset="100%" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="score-value-overlay">
+                    <span class="score-val-huge count-up" data-target="{{ result.health_score }}">0</span>
+                    <span class="score-lbl-tiny">out of 100</span>
                 </div>
             </div>
+
             <div class="profile-badge {{ result.overall_profile.lower().replace(' ', '-') }}" style="display:inline-block;margin-top:1rem;">
                 {{ result.overall_profile }}
             </div>
-            <div style="margin-top:2rem;padding:1rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius);text-align:left;">
-                <div style="font-size:0.75rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.5rem;">BMI</div>
-                <div style="font-size:1.5rem;font-weight:900;">{{ result.bmi }}</div>
-                <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.2rem;">
+            
+            <div style="margin-top:2rem;padding:1.25rem;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius);text-align:left;width:100%;">
+                <div style="font-size:0.75rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.5rem;">Body Mass Index</div>
+                <div style="font-size:1.75rem;font-weight:900;">{{ result.bmi }}</div>
+                <div style="font-size:0.8rem;color:var(--text-dim);margin-top:0.25rem;">
                     {% if result.bmi < 18.5 %}Underweight
                     {% elif result.bmi < 25 %}Normal weight ✓
                     {% elif result.bmi < 30 %}Overweight
-                    {% else %}Obese — action recommended
+                    {% else %}Obese — preventative action advised
                     {% endif %}
                 </div>
             </div>
@@ -43,13 +58,13 @@
         <div class="card">
             <div class="card-title"><i data-lucide="trending-up"></i> Risk Assessment</div>
 
-            <div style="margin-bottom:2rem;">
+            <div style="margin-bottom:2.25rem;">
                 <div class="risk-info">
                     <span class="risk-label">Diabetes Probability</span>
                     <span class="risk-val" style="color:var(--accent);">{{ result.diabetes_risk }}%</span>
                 </div>
                 <div class="progress-bar">
-                    <div class="progress-fill" style="width:{{ result.diabetes_risk }}%;background:linear-gradient(90deg,#4f8cff,#7c3aed);"></div>
+                    <div class="progress-fill" style="width:{{ result.diabetes_risk }}%;background:linear-gradient(90deg,#4f8cff,#8b5cf6);"></div>
                 </div>
                 <div style="display:flex;flex-direction:column;margin-top:0.75rem;">
                     <span class="risk-pill {% if result.diabetes_level=='Low' %}risk-low{% elif result.diabetes_level=='Medium' %}risk-med{% else %}risk-high{% endif %}" style="align-self:flex-start;">
@@ -67,13 +82,13 @@
                 </div>
             </div>
 
-            <div style="margin-bottom:2rem;">
+            <div style="margin-bottom:2.25rem;">
                 <div class="risk-info">
                     <span class="risk-label">Cardiovascular Probability</span>
                     <span class="risk-val" style="color:var(--red);">{{ result.heart_risk }}%</span>
                 </div>
                 <div class="progress-bar">
-                    <div class="progress-fill" style="width:{{ result.heart_risk }}%;background:linear-gradient(90deg,#ff4f6a,#f59e0b);"></div>
+                    <div class="progress-fill" style="width:{{ result.heart_risk }}%;background:linear-gradient(90deg,#f43f5e,#f59e0b);"></div>
                 </div>
                 <div style="display:flex;flex-direction:column;margin-top:0.75rem;">
                     <span class="risk-pill {% if result.heart_level=='Low' %}risk-low{% elif result.heart_level=='Medium' %}risk-med{% else %}risk-high{% endif %}" style="align-self:flex-start;">
@@ -92,8 +107,8 @@
             </div>
 
             <!-- Risk scale guide -->
-            <div style="padding:1rem 1.25rem;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius-sm);">
-                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text-dim);letter-spacing:0.08em;margin-bottom:0.75rem;">Risk Scale Guide</div>
+            <div style="padding:1.1rem 1.25rem;background:rgba(255,255,255,0.01);border:1px solid var(--border);border-radius:var(--radius-sm);">
+                <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-dim);letter-spacing:0.08em;margin-bottom:0.75rem;">Risk Scale Guide</div>
                 <div style="display:flex;gap:0.75rem;">
                     <span class="risk-pill risk-low">Low &lt;33%</span>
                     <span class="risk-pill risk-med">Medium 33–66%</span>
@@ -144,7 +159,7 @@
     </div>
 
     <!-- Actions -->
-    <div style="display:flex;gap:1rem;justify-content:center;margin-top:3rem;flex-wrap:wrap;">
+    <div style="display:flex;gap:1.25rem;justify-content:center;margin-top:4rem;flex-wrap:wrap;">
         <a href="{{ url_for('predict') }}" class="btn-primary"><i data-lucide="refresh-cw"></i> New Assessment</a>
         <a href="{{ url_for('dashboard') }}" class="btn-secondary"><i data-lucide="bar-chart-2"></i> View Dashboard</a>
     </div>
@@ -154,13 +169,35 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Animate the score circle fill
+    // Animate SVG gauge arc stroke-dashoffset
     const score = {{ result.health_score }};
-    const circle = document.getElementById('scoreCircle');
+    const circle = document.getElementById('gaugeProgress');
     if (circle) {
-        const deg = (score / 100) * 360;
-        const color = score >= 70 ? '#22d3a8' : score >= 40 ? '#f59e0b' : '#ff4f6a';
-        circle.style.background = `conic-gradient(${color} ${deg}deg, rgba(255,255,255,0.05) ${deg}deg)`;
+        const radius = 95;
+        const circumference = 2 * Math.PI * radius; // ~596.9
+        const offset = circumference - (score / 100) * circumference;
+        setTimeout(() => {
+            circle.style.strokeDashoffset = offset;
+        }, 300);
+    }
+
+    // Live count up animation for score display
+    const countEl = document.querySelector('.count-up');
+    if(countEl) {
+        const target = parseInt(countEl.getAttribute('data-target'));
+        let current = 0;
+        const duration = 1200;
+        const start = performance.now();
+
+        function step(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const ease = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+            countEl.textContent = Math.round(target * ease);
+            if (progress < 1) {
+                requestAnimationFrame(step);
+            }
+        }
+        requestAnimationFrame(step);
     }
     lucide.createIcons();
 });
