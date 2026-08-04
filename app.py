@@ -872,10 +872,12 @@ def handle_model_not_found(error):
 
 
 def configure_app():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    app.config["DATABASE"] = os.path.join(base_dir, "database.db")
     with app.app_context():
         init_db()
-    app.config["DIABETES_MODEL"] = load_model(os.path.join("model", "diabetes_model.pkl"))
-    app.config["HEART_MODEL"] = load_model(os.path.join("model", "heart_model.pkl"))
+    app.config["DIABETES_MODEL"] = load_model(os.path.join(base_dir, "model", "diabetes_model.pkl"))
+    app.config["HEART_MODEL"] = load_model(os.path.join(base_dir, "model", "heart_model.pkl"))
     app.config["GROK_API_KEY"] = os.environ.get("GROK_API_KEY", "")
 
 
